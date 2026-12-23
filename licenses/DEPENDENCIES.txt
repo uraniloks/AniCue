@@ -1,0 +1,46 @@
+adler2-2.0.1   0BSD OR MIT OR Apache-2.0   crates/adler2-2.0.1   https://github.com/oyvindln/adler2
+anyhow-1.0.105   MIT OR Apache-2.0   crates/anyhow-1.0.105   https://github.com/dtolnay/anyhow
+base64-0.22.1   MIT OR Apache-2.0   crates/base64-0.22.1   https://github.com/marshallpierce/rust-base64
+block-buffer-0.10.4   MIT OR Apache-2.0   crates/block-buffer-0.10.4   https://github.com/RustCrypto/utils
+cfg-if-1.0.5   MIT OR Apache-2.0   crates/cfg-if-1.0.5   https://github.com/rust-lang/cfg-if
+cpufeatures-0.2.17   MIT OR Apache-2.0   crates/cpufeatures-0.2.17   https://github.com/RustCrypto/utils
+crc32fast-1.5.6   MIT OR Apache-2.0   crates/crc32fast-1.5.6   https://github.com/srijs/rust-crc32fast
+crypto-common-0.1.7   MIT OR Apache-2.0   crates/crypto-common-0.1.7   https://github.com/RustCrypto/traits
+digest-0.10.7   MIT OR Apache-2.0   crates/digest-0.10.7   https://github.com/RustCrypto/traits
+flate2-1.1.11   MIT OR Apache-2.0   crates/flate2-1.1.11   https://github.com/rust-lang/flate2-rs
+generic-array-0.14.7   MIT   crates/generic-array-0.14.7   https://github.com/fizyk20/generic-array.git
+itoa-1.0.19   MIT OR Apache-2.0   crates/itoa-1.0.19   https://github.com/dtolnay/itoa
+memchr-2.8.4   Unlicense OR MIT   crates/memchr-2.8.4   https://github.com/BurntSushi/memchr
+miniz_oxide-0.9.1   MIT OR Zlib OR Apache-2.0   crates/miniz_oxide-0.9.1   https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
+proc-macro2-1.0.107   MIT OR Apache-2.0   crates/proc-macro2-1.0.107   https://github.com/dtolnay/proc-macro2
+quote-1.0.47   MIT OR Apache-2.0   crates/quote-1.0.47   https://github.com/dtolnay/quote
+semver-1.0.28   MIT OR Apache-2.0   crates/semver-1.0.28   https://github.com/dtolnay/semver
+serde_core-1.0.230   MIT OR Apache-2.0   crates/serde_core-1.0.230   https://github.com/serde-rs/serde
+serde_derive-1.0.230   MIT OR Apache-2.0   crates/serde_derive-1.0.230   https://github.com/serde-rs/serde
+serde_json-1.0.157   MIT OR Apache-2.0   crates/serde_json-1.0.157   https://github.com/serde-rs/json
+serde-1.0.230   MIT OR Apache-2.0   crates/serde-1.0.230   https://github.com/serde-rs/serde
+sha2-0.10.9   MIT OR Apache-2.0   crates/sha2-0.10.9   https://github.com/RustCrypto/hashes
+simd-adler32-0.3.10   MIT   crates/simd-adler32-0.3.10   https://github.com/mcountryman/simd-adler32
+syn-2.0.119   MIT OR Apache-2.0   crates/syn-2.0.119   https://github.com/dtolnay/syn
+syn-3.0.10   MIT OR Apache-2.0   crates/syn-3.0.10   https://github.com/dtolnay/syn
+thiserror-2.0.21   MIT OR Apache-2.0   crates/thiserror-2.0.21   https://github.com/dtolnay/thiserror
+thiserror-impl-2.0.21   MIT OR Apache-2.0   crates/thiserror-impl-2.0.21   https://github.com/dtolnay/thiserror
+typenum-1.20.1   MIT OR Apache-2.0   crates/typenum-1.20.1   https://github.com/paholg/typenum
+unicode-ident-1.0.27   (MIT OR Apache-2.0) AND Unicode-3.0   crates/unicode-ident-1.0.27   https://github.com/dtolnay/unicode-ident
+version_check-0.9.5   MIT/Apache-2.0   crates/version_check-0.9.5   https://github.com/SergioBenitez/version_check
+webview2-com-0.38.2   MIT   webview2-rs.txt   https://github.com/wravery/webview2-rs
+webview2-com-macros-0.8.1   MIT   webview2-rs.txt   https://github.com/wravery/webview2-rs
+webview2-com-sys-0.38.2   MIT   webview2-rs.txt   https://github.com/wravery/webview2-rs
+windows-0.61.3   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+windows-collections-0.2.0   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+windows-core-0.61.2   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+windows-future-0.2.1   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+windows-implement-0.60.2   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+windows-interface-0.59.3   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+windows-link-0.1.3   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+windows-numerics-0.2.0   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+windows-result-0.3.4   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+windows-strings-0.4.2   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+windows-threading-0.1.0   MIT OR Apache-2.0   windows-rs.txt   https://github.com/microsoft/windows-rs
+zlib-rs-0.6.9   Zlib   crates/zlib-rs-0.6.9   https://github.com/trifectatechfoundation/zlib-rs
+zmij-1.0.23   MIT   crates/zmij-1.0.23   https://github.com/dtolnay/zmij

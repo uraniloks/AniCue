@@ -1,0 +1,15 @@
+uBlock Origin Lite 2026.1210.1510 (Edge), by Raymond Hill and contributors.
+GPL v3 or later. This copy is unmodified. See vendor/uBOLite in the repository.
+https://github.com/uBlockOrigin/uBOL-home/releases/tag/2026.1210.1510
+https://github.com/uBlockOrigin/uBOL-home/releases/download/2026.1210.1510/uBOLite_2026.1210.1510.edge.zip
+Official Edge ZIP SHA-256 0ee8c11adb8879475ef8838cc26b7ed1094a99436b778cf5d30761c8096051a4
+Upstream sources and build scripts
+https://github.com/gorhill/uBlock
+https://github.com/gorhill/uBlock/tree/master/platform/mv3
+https://github.com/uBlockOrigin/uBOL-home/tree/2026.1210.1510
+The release includes the extension source files and complete original declarative rulesets.
+The independent AniCue host filter reads domain-only blocking rules from its EasyList
+and RU AdList JSON files with build.rs. This does not change the extension.
+EasyList https://easylist.to/
+RU AdList https://forums.lanik.us/viewforum.php?f=102
+See vendor/uBOLite/rulesets/ruleset-details.json for the full listing.

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';font-src 'self';img-src 'self' blob: data:;media-src blob:;frame-src 'none';object-src 'none';base-uri 'none';form-action 'none';connect-src https://cdn.anidb.net/images/main/"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AniCue</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/font.css" />
+    <link rel="stylesheet" href="/ui.css" />
+    <script src="/icons.js" defer></script>
+    <script src="/subs.js" defer></script>
+    <script src="/offline.js" defer></script>
+    <script src="/portraits.js" defer></script>
+    <script src="/png.js" defer></script>
+    <script src="/reader.js" defer></script>
+    <script src="/cast.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <button id="home" class="brand" title="Стартовая страница" aria-label="Стартовая страница">
+        <img src="mark.svg" width="32" alt="" />AniCue
+      </button>
+      <nav id="tabs">
+        <button id="aj" title="AnimeJoy" aria-label="AnimeJoy"><span class="badge aj">A</span>AnimeJoy</button>
+        <button id="y" title="YummyAnime" aria-label="YummyAnime"><span class="badge y">Y</span>YummyAnime</button>
+        <button id="db" title="Вкладка AniDB" aria-label="AniDB"><span class="badge db">a</span>AniDB</button>
+        <button id="local" title="Локальное видео с субтитрами" aria-label="С диска">
+          <i data-i="folder"></i><span>С диска</span>
+        </button>
+      </nav>
+      <span class="spacer"></span>
+      <button id="castToggle" aria-controls="castPanel" aria-expanded="true" class="flat" title="Скрыть каст">
+        <i data-i="panel"></i><span>Каст</span>
+      </button>
+      <button id="library" class="flat" title="Мои касты" aria-label="Мои касты">
+        <i data-i="library"></i><span>Мои касты</span>
+      </button>
+      <button
+        id="shield"
+        class="icon"
+        title="Блокировка рекламы"
+        aria-label="Блокировка рекламы"
+        aria-haspopup="dialog"
+      >
+        <i data-i="shield"></i>
+      </button>
+      <button id="settings" class="icon" title="Настройки и перенос данных">
+        <i data-i="settings"></i>
+      </button>
+      <div id="windowControls" role="group" aria-label="Управление окном">
+        <button id="winMin" title="Свернуть" aria-label="Свернуть"><i data-i="minimize"></i></button>
+        <button id="winMax" title="Развернуть" aria-label="Развернуть"><i data-i="maximize"></i></button>
+        <button id="winClose" title="Закрыть" aria-label="Закрыть приложение">
+          <i data-i="close"></i>
+        </button>
+      </div>
+    </header>
+    <div id="updateBanner" hidden>
+      <i data-i="download"></i>
+      <span id="bannerMessage" role="status"></span>
+      <button id="bannerUpdate" class="primary small" aria-haspopup="dialog">Обновить</button>
+      <button id="bannerLater" class="icon" title="Напомнить при следующем запуске"
+        aria-label="Напомнить при следующем запуске"><i data-i="close"></i></button>
+    </div>
+    <main>
+      <section id="workspace">
+        <div id="toolbar" class="row" hidden>
+          <button id="prev" class="icon" title="Назад"><i data-i="left"></i></button>
+          <button id="next" class="icon" title="Вперёд"><i data-i="right"></i></button>
+          <button id="reload" class="icon" title="Обновить страницу"><i data-i="refresh"></i></button>
+          <div id="addressBox">
+            <i data-i="search"></i
+            ><input
+              id="address"
+              spellcheck="false"
+              maxlength="1600"
+              placeholder="Название аниме или ссылка"
+            /><button id="go" class="icon" title="Перейти"><i data-i="right"></i></button>
+          </div>
+          <button id="alternate" class="secondary small" hidden>На YummyAnime</button>
+          <button id="read" class="secondary small" title="Повторно прочитать открытую страницу">
+            <i data-i="link"></i>Забрать каст
+          </button>
+        </div>
+        <div id="viewport">
+          <div id="landing">
+            <div class="start">
+              <div class="wave" id="wave" aria-hidden="true"></div>
+              <div class="kicker">Студия озвучки</div>
+              <h1>Что озвучиваем?</h1>
+              <div class="searchBox">
+                <i data-i="search"></i
+                ><input
+                  id="query"
+                  placeholder="Название аниме или ссылка на тайтл"
+                  maxlength="1200"
+                  autocomplete="off"
+                />
+                <button id="find" class="primary" title="Найти"><i data-i="right"></i></button>
+              </div>
+              <div class="row providers">
+                <span>Искать на</span>
+                <button data-provider="aj"><span class="badge aj">A</span>AnimeJoy</button>
+                <button data-provider="y"><span class="badge y">Y</span>YummyAnime</button>
+              </div>
+              <div class="recentLine row">
+                <h3>Продолжить</h3>
+                <span class="spacer"></span
+                ><button id="ownHome" class="flat small"><i data-i="plus"></i>Новый проект</button>
+              </div>
+              <div id="recent"></div>
+            </div>
+          </div>
+          <div id="remote" hidden><div id="loading" class="center"></div></div>
+          <div id="files" hidden>
+            <div id="player"></div>
+            <div id="fileBar" class="row">
+              <button id="movie" class="secondary"><i data-i="folder"></i>Видео</button
+              ><button id="cc" class="secondary"><i data-i="cc"></i>Субтитры</button>
+              <span class="spacer"></span
+              ><button id="ownLocal" class="flat small"><i data-i="plus"></i>Новый проект</button>
+            </div>
+            <div id="subbar" class="row" hidden></div>
+          </div>
+        </div>
+        <div id="statusbar" class="row">
+          <span id="websiteInfo">Поиск аниме с субтитрами</span><span class="spacer"></span
+          ><button id="help" class="flat small"><i data-i="help"></i>Как пользоваться</button>
+        </div>
+      </section>
+      <section id="castPanel" aria-label="Каст серии">
+        <div id="splitter" role="separator" aria-label="Ширина панели каста" aria-orientation="vertical"
+          tabindex="0" title="Потяни, чтобы изменить ширину. Двойной щелчок вернёт исходную ширину"></div>
+        <div class="castHead">
+          <div class="row eyebrow">
+            <span id="demo" class="chip" hidden>Пример</span
+            ><span class="spacer"></span>
+            <div id="saved" role="status" hidden></div>
+            <button id="options" class="icon" title="Настройки проекта"><i data-i="more"></i></button>
+          </div>
+          <h2 id="title">Загрузка проекта…</h2>
+          <div id="episodeControls" class="row">
+            <div id="step" class="row">
+              <button class="icon" id="minus" title="Предыдущая серия"><i data-i="left"></i></button>
+              <button id="all" title="Выбрать серию"></button>
+              <button class="icon" id="plus" title="Следующая серия"><i data-i="right"></i></button>
+            </div>
+            <span class="spacer"></span
+            ><button id="source" class="icon" title="Выбрать сезон AniDB" aria-label="Выбрать сезон AniDB"></button
+            ><button id="sync" class="icon" title="Получить каст из AniDB"><i data-i="refresh"></i></button>
+          </div>
+          <button id="dbStatus" title="Подробнее об источнике"></button>
+          <div class="row progressText">
+            <span id="progressLabel"></span><span class="spacer"></span>
+            <button id="unassigned" class="flat small" aria-pressed="false" title="Показать роли без ника" hidden>Без ника</button>
+          </div>
+          <div id="progress" role="progressbar" aria-label="Назначено ролей"><div></div></div>
+        </div>
+        <div id="castFilters" hidden></div>
+        <div class="labels">
+          <div>Персонаж <span id="matchCount" aria-live="polite"></span></div>
+          <div>Озвучивает</div>
+          <button id="clearFilters" class="icon" hidden title="Сбросить фильтры" aria-label="Сбросить фильтры"><i data-i="close"></i></button>
+        </div>
+        <div id="noMatches" hidden>
+          <span id="emptyMessage" role="status">Таких ролей в серии нет</span>
+          <button id="showAll" class="flat small">Показать все роли</button>
+        </div>
+        <div id="roleList"></div>
+        <div class="castFoot">
+          <button id="add" class="flat add" title="Добавить роль" aria-label="Добавить роль"><i data-i="plus"></i>Добавить роль</button>
+          <div class="row">
+            <button id="copy" class="primary"><i data-i="copy"></i>Скопировать каст</button
+            ><button id="preview" title="Предпросмотр и скачивание PNG" class="secondary">
+              <i data-i="image"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <dialog id="modal"><div id="contents"></div></dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <datalist id="actors"></datalist>
+    <input type="file" id="videoFile" accept="video/*,.mkv,.webm,.mp4,.mov,.m4v" hidden />
+    <input type="file" id="subsFile" accept=".vtt,.srt,.ass,.ssa" hidden />
+    <input type="file" id="castFile" accept=".html,.htm,.xml" hidden />
+  </body>
+</html>

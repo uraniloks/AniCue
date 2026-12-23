@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.ico binary
+*.woff2 binary
+*.jpg binary
+*.png binary
+*.gif binary
+*.mp3 binary
+*.mp4 binary
+*.ps1 text eol=crlf
+*.iss text eol=crlf
+*.rc text eol=crlf
+
+# Keep pinned, separately licensed third-party files byte for byte.
+vendor/** -text !eol -whitespace linguist-vendored
+licenses/** -text !eol -whitespace linguist-vendored
+web/Onest-LICENSE.txt -text !eol -whitespace linguist-vendored

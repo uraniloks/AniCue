@@ -1,0 +1,18 @@
+AniCue · Портреты из каталога AniDB
+Список 12 изображений, использованных в автономном кеше релиза 2.1.4.
+Изображения в репозиторий не входят. Права на них принадлежат их правообладателям.
+Данные о персонажах и ссылках получены из XML AniDB в архиве AniMap.
+https://animap.id/api/anidb/18844/raw/xml
+
+Ayanokouji Kiyotaka    https://anidb.net/character/89342    https://cdn.anidb.net/images/main/65140.png
+Horikita Suzune    https://anidb.net/character/89333    https://cdn.anidb.net/images/main/65135.png
+Amasawa Ichika    https://anidb.net/character/152260    https://cdn.anidb.net/images/main/325409.jpg
+Housen Kazuomi    https://anidb.net/character/152262    https://cdn.anidb.net/images/main/325405.jpg
+Karuizawa Kei    https://anidb.net/character/89345    https://cdn.anidb.net/images/main/65142.png
+Kouenji Rokusuke    https://anidb.net/character/89347    https://cdn.anidb.net/images/main/65144.png
+Nanase Tsubasa    https://anidb.net/character/152258    https://cdn.anidb.net/images/main/322305.jpg
+Sakayanagi Arisu    https://anidb.net/character/89331    https://cdn.anidb.net/images/main/65146.png
+Sudou Ken    https://anidb.net/character/89346    https://cdn.anidb.net/images/main/65143.png
+Tsubaki Sakurako    https://anidb.net/character/152263    https://cdn.anidb.net/images/main/325406.jpg
+Utomiya Riku    https://anidb.net/character/152261    https://cdn.anidb.net/images/main/325407.jpg
+Satou Maya    https://anidb.net/character/91336    https://cdn.anidb.net/images/main/297980.jpg
