@@ -105,6 +105,28 @@
     }
     return values.size === 1 ? [...values][0] : '';
   }
+  // Some AniDB cards link the picture to a gallery, with the character
+  // link in a sibling. Stop as soon as the container spans multiple IDs.
+  function cardPhoto(link, id) {
+    let box = link.parentElement;
+    for (let depth = 0; box && depth < 5; depth++, box = box.parentElement) {
+      if (box.matches('body,main,section,ul,ol,table,tbody,.g_section')) break;
+      const anchors = box.querySelectorAll('a[href*="/character/"],a[href*="show=character"]');
+      if ([...anchors].some(a => dbID(a.getAttribute('href'), 'character') !== id)) break;
+      for (const el of box.querySelectorAll('img,source,[data-src],[data-original],[data-image],[data-lazy-src],[style*="url("]')) {
+        if (el.closest('.creator,.seiyuu,.voice,.staff,.producer,.avatar')) continue;
+        const owner = el.closest('a[href]');
+        if (owner && owner !== link) {
+          const href = owner.getAttribute('href');
+          if (dbID(href, 'character') !== id && !photo(owner) &&
+              !/^#(?:image|picture|gallery)/i.test(href)) continue;
+        }
+        const src = photo(el);
+        if (src) return src;
+      }
+    }
+    return '';
+  }
   function extract(doc, href) {
     const eid = dbID(href, 'episode'),
       aid = dbID(href, 'anime');
@@ -176,7 +198,7 @@
         !/^(?:show|view|edit|image|details|picture)$/i.test(name)
       )
         old.name = old.orig = name.trim();
-      old.photo = old.photo || candidates.map(photo).find(Boolean) || '';
+      old.photo = old.photo || candidates.map(photo).find(Boolean) || cardPhoto(link, id);
       old.voice =
         old.voice || text(row.querySelector('a[href*="/creator/"],a[href*="show=creator"]')).slice(0, 100);
       characters.set(id, old);

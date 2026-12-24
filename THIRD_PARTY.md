@@ -12,7 +12,7 @@ AniCue упаковывает это расширение для отдельн�
 
 - [Таблица идентификаторов](vendor/anime-ids/catalog.tsv) получена из [anime-offline-database, снимок 2026-27](https://github.com/manami-project/anime-offline-database/releases/tag/2026-27) от manami-project. База распространяется по ODbL 1.0, отдельные записи по DbCL 1.0. В [каталоге данных](vendor/anime-ids) находятся [тексты лицензий](vendor/anime-ids/LICENSE) и [скрипт преобразования](vendor/anime-ids/build.cjs).
 - [Onest](https://github.com/simpals/onest) распространяется по [SIL Open Font License 1.1](web/Onest-LICENSE.txt).
-- Сведения о персонажах и адреса портретов берутся из AniDB и архива AniMap. [Список ссылок для локального кеша](PORTRAITS.txt) относится к готовой версии 2.1.4. Сами портреты в репозиторий не входят. Права на изображения, видео и субтитры принадлежат их правообладателям.
+- Сведения о персонажах и адреса портретов берутся из AniDB и архива AniMap. В [web/offline.js](web/offline.js) есть резервные имена файлов из XML для [«Токийского гуля»](https://animap.id/api/anidb/10401/raw/xml) и [«Мемуаров Ванитаса»](https://animap.id/api/anidb/16367/raw/xml). [Список ссылок для локального кеша](PORTRAITS.txt) относится к готовой версии 2.1.4. Сами портреты в репозиторий не входят. Права на изображения, видео и субтитры принадлежат их правообладателям.
 
 ## Сборка для Windows
 

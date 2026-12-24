@@ -32,13 +32,17 @@ impl Drop for Handle {
 fn get(host: &str, path: &str, max: usize) -> Option<Vec<u8>> {
     unsafe {
         let s = Handle::new(WinHttpOpen(
-            w!("AniCue/2.1.4 (Windows desktop)"),
+            w!("AniCue/2.1.5 (Windows desktop)"),
             WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             PCWSTR::null(),
             PCWSTR::null(),
             0,
         ))?;
-        WinHttpSetTimeouts(s.0, 5000, 6000, 8000, 12000).ok()?;
+        if host == "cdn.anidb.net" {
+            WinHttpSetTimeouts(s.0, 3000, 3500, 4000, 5500).ok()?;
+        } else {
+            WinHttpSetTimeouts(s.0, 5000, 6000, 8000, 12000).ok()?;
+        }
         let c = Handle::new(WinHttpConnect(s.0, &HSTRING::from(host), 443, 0))?;
         let r = Handle::new(WinHttpOpenRequest(
             c.0,
@@ -138,6 +142,22 @@ pub fn store_portrait(root: &Path, url: &str, image: &str) {
         let _ = data::write(&portrait_path(root, url), &bytes);
     }
 }
+fn image_data(bytes: &[u8]) -> Option<String> {
+    if bytes.len() > 3 * 1024 * 1024 {
+        return None;
+    }
+    Some(format!(
+        "data:image/{};base64,{}",
+        data::mime(bytes)?,
+        STANDARD.encode(bytes)
+    ))
+}
+
+pub fn cached_portrait(root: &Path, url: &str) -> Option<String> {
+    data::photo_parts(url)?;
+    image_data(&fs::read(portrait_path(root, url)).ok()?)
+}
+
 pub fn portrait(root: &Path, url: &str, refresh: bool) -> Option<String> {
     let (h, p) = data::photo_parts(url)?;
     let file = portrait_path(root, url);
@@ -157,11 +177,7 @@ pub fn portrait(root: &Path, url: &str, refresh: bool) -> Option<String> {
             None => fs::read(&file).ok()?,
         }
     };
-    Some(format!(
-        "data:image/{};base64,{}",
-        data::mime(&bytes)?,
-        STANDARD.encode(bytes)
-    ))
+    image_data(&bytes)
 }
 
 // Only retain numeric AniDB image resources, never pages or third-party requests.
@@ -190,7 +206,7 @@ pub fn cache_page_image(root: &Path, url: &str, bytes: &[u8]) -> bool {
         return false;
     }
     let path = portrait_path(root, url);
-    if path.is_file() {
+    if fs::read(&path).is_ok_and(|b| data::mime(&b).is_some()) {
         return false;
     }
     // Use a different staging file than the concurrent WinHTTP download.
@@ -198,6 +214,25 @@ pub fn cache_page_image(root: &Path, url: &str, bytes: &[u8]) -> bool {
     fs::write(&temp, bytes)
         .and_then(|_| fs::rename(temp, path))
         .is_ok()
+}
+
+#[test]
+fn cached_page_photo_recovers_from_invalid_file() {
+    let dir = std::env::temp_dir().join(format!("anicue-cache-{}", std::process::id()));
+    fs::create_dir_all(dir.join("faces")).unwrap();
+    let url = "https://cdn.anidb.net/images/main/156345.jpg";
+    let file = portrait_path(&dir, url);
+    fs::write(&file, b"<html>").unwrap();
+    assert!(cached_portrait(&dir, url).is_none());
+    assert!(cache_page_image(&dir, url, &[255, 216, 255, 1]));
+    assert!(!cache_page_image(&dir, url, &[255, 216, 255, 2]));
+    assert_eq!(
+        cached_portrait(&dir, url).unwrap(),
+        "data:image/jpeg;base64,/9j/AQ=="
+    );
+    fs::remove_file(file).unwrap();
+    fs::remove_dir(dir.join("faces")).unwrap();
+    fs::remove_dir(dir).unwrap();
 }
 
 #[test]

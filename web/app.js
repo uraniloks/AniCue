@@ -1469,6 +1469,7 @@ function importRoles(roles, source, eid = 0) {
     status('На странице нет ролей · открыть AniDB', true);
     return;
   }
+  portraits.pagePhotos(roles);
   merge(project.pool, roles);
   for (const r of roles) {
     const season = project.pool.find((x) => matchRole(x, r));
@@ -1578,6 +1579,7 @@ function dbPage(s, url) {
   const apply = () => {
     if (!matched) project.show.manualAid = true;
     bind(aid);
+    portraits.pagePhotos(roles);
     merge(project.pool, roles);
     for (const [k, v] of Object.entries(s.eps || {}).slice(0, 15000)) {
       if (/^\d+$/.test(k) && +k > 0 && +k <= 15000 && integer(v)) {
@@ -1809,6 +1811,11 @@ click('options', () => {
 });
 // Ship the notes with the app so an offline or manual update also gets them.
 const releaseNotes = {
+  '2.1.5': [
+    ['image', 'Портреты в старых кастах', 'Для «Токийского гуля» добавлены запасные ссылки. Открой сохранённую серию, чтобы загрузить пропущенные фото.'],
+    ['users', 'Картинки из AniDB', 'Если ссылка устарела, AniCue может взять новую с открытой страницы. Ники и выбранные вручную фото сохранятся.'],
+    ['download', 'Запасное подключение', 'Если архив персонажей не отвечает, AniCue попробует загрузить его через встроенный браузер. Через «⋯ → Обновить портреты» можно повторить проверку.'],
+  ],
   '2.1.4': [
     ['filters', 'Фильтры каста', 'Выбери тип роли и пол вместе. Например, «Второстепенные» и «Женские». В списке сезона можно добавить всех найденных разом.'],
     ['image', 'Скрин без лишних надписей', 'На картинке остались тайтл, серия, персонажи и ники. В предпросмотре можно скрыть свободные роли. Фильтры списка на скрин не влияют.'],

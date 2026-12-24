@@ -54,7 +54,7 @@ Start-Process -FilePath .\target\x86_64-pc-windows-gnu\release\anicue.exe -Envir
 
 Интерфейс встраивается в EXE. После правок в `web` собери приложение заново. Исходники расширения и таблицы включены в репозиторий. Условия их распространения перечислены в [THIRD_PARTY.md](../THIRD_PARTY.md).
 
-В релиз 2.1.4 входит дополнительный кеш из 12 портретов. В чистой сборке те же персонажи получают изображения через CDN и локальный кеш при первом обращении. Для автономной сборки с уже имеющимся полным набором помести файлы из [списка](../PORTRAITS.txt) в `web/portraits` перед сборкой. Эта папка исключена из Git. В тестах вместо рисунков используются сгенерированные цветовые образцы.
+В релизы 2.1.4 и 2.1.5 входит дополнительный кеш из 12 портретов. В чистой сборке те же персонажи получают изображения через CDN и локальный кеш при первом обращении. Для автономной сборки с уже имеющимся полным набором помести файлы из [списка](../PORTRAITS.txt) в `web/portraits` перед сборкой. Эта папка исключена из Git. В тестах вместо рисунков используются сгенерированные цветовые образцы.
 
 ## Проверки
 
@@ -70,7 +70,7 @@ python -m venv .venv
 $python = '.\.venv\Scripts\python.exe'
 & $python -m pip install -r tests/requirements.txt
 & $python -m playwright install chromium
-foreach ($test in 'features','layout','updates','ui','portraits','shield','seasons') {
+foreach ($test in 'features','layout','updates','ui','portraits','ghoul','shield','seasons') {
     & $python -B ".\tests\$test.py"
     if ($LASTEXITCODE) { throw "Test failed: $test" }
 }
@@ -82,10 +82,11 @@ foreach ($test in 'features','layout','updates','ui','portraits','shield','seaso
 & $python -B .\tests\window.py
 ```
 
-Дополнительные сетевые проверки обращаются к внешним сайтам. Проверка канала обновлений скачивает установщик во временную папку без запуска.
+Дополнительные сетевые проверки обращаются к внешним сайтам. Тест `ghoul_live.py` запускает собранный EXE с пустым кешем и тестовым кастом из 14 ролей в отдельном профиле. Проверка канала обновлений скачивает установщик во временную папку без запуска.
 
 ```powershell
 & $python -B .\tests\vanitas.py
+& $python -B .\tests\ghoul_live.py
 cargo test --locked --target x86_64-pc-windows-gnu -- --ignored --nocapture
 ```
 

@@ -1,6 +1,6 @@
 [package]
 name = "anicue"
-version = "2.1.4"
+version = "2.1.5"
 edition = "2021"
 rust-version = "1.85"
 description = "Windows desktop editor for episode-by-episode anime dubbing casts"

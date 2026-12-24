@@ -678,7 +678,32 @@ impl Workers {
                 bus.reply(&v["id"], json!(aid))
             }
         });
-        let (images, rx) = mpsc::channel::<Value>();
+        // WebView2 can populate faces while all network workers are waiting for
+        // WinHTTP. Never queue cache hits or browser saves behind network I/O.
+        let (images, inbox) = mpsc::channel::<Value>();
+        let (downloads, rx) = mpsc::channel::<(std::time::Instant, Value)>();
+        let root = dir.to_owned();
+        let bus = ui.clone();
+        thread::spawn(move || {
+            for v in inbox {
+                let url = v["url"].as_str().unwrap_or_default();
+                if v["cmd"] == "storePortrait" {
+                    if let Some(image) = v["image"].as_str() {
+                        net::store_portrait(&root, url, image);
+                    }
+                    continue;
+                }
+                if v["refresh"] != true {
+                    if let Some(data) = net::cached_portrait(&root, url) {
+                        bus.reply(&v["id"], json!(data));
+                        continue;
+                    }
+                }
+                if downloads.send((std::time::Instant::now(), v)).is_err() {
+                    break;
+                }
+            }
+        });
         let q = Arc::new(Mutex::new(rx));
         for _ in 0..3 {
             let q = q.clone();
@@ -689,18 +714,15 @@ impl Workers {
                     Ok(g) => g.recv(),
                     Err(_) => return,
                 };
-                let Ok(v) = task else { return };
+                let Ok((queued, v)) = task else { return };
                 let url = v["url"].as_str().unwrap_or_default();
-                if v["cmd"] == "storePortrait" {
-                    if let Some(image) = v["image"].as_str() {
-                        net::store_portrait(&root, url, image);
-                    }
+                // The editor expires photo requests after 32 seconds.
+                let data = if queued.elapsed().as_secs() >= 32 {
+                    None
                 } else {
-                    bus.reply(
-                        &v["id"],
-                        json!(net::portrait(&root, url, v["refresh"] == true)),
-                    );
-                }
+                    net::portrait(&root, url, v["refresh"] == true)
+                };
+                bus.reply(&v["id"], json!(data));
             });
         }
         Self {

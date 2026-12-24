@@ -9,7 +9,9 @@ const portraits = (() => {
   const archives = new Map(),
     checked = new Map(),
     resolved = new Map(),
-    activeLoads = new WeakMap();
+    activeLoads = new WeakMap(),
+    failedUrls = new Set(),
+    pageLinks = new WeakMap();
   const norm = (s) =>
     String(s || '')
       .trim()
@@ -82,6 +84,37 @@ const portraits = (() => {
       reader.onerror = () => reject(reader.error);
       reader.readAsDataURL(blob);
     });
+  async function boundedBlob(response, limit) {
+    if (!response.ok || !response.body || Number(response.headers.get('content-length')) > limit)
+      throw Error('Недоступный ответ');
+    const reader = response.body.getReader(), chunks = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        throw Error('Слишком большой ответ');
+      }
+      chunks.push(value);
+    }
+    return new Blob(chunks, { type: (response.headers.get('content-type') || '').split(';')[0].trim() });
+  }
+  // Start the alternate transport only on failure or a stall. A fast error
+  // from either one must not discard the other request's successful reply.
+  function withFallback(primary, fallback, delay) {
+    let timer;
+    const start = new Promise(resolve => {
+      timer = setTimeout(() => resolve(true), delay);
+      primary.then(() => resolve(false), () => resolve(true));
+    });
+    const backup = start.then(needed => {
+      clearTimeout(timer);
+      return needed ? fallback() : primary;
+    });
+    return Promise.any([primary, backup]);
+  }
   async function browserPhoto(url) {
     if (!cdnPath.test(url)) return '';
     const resp = await fetch(url, {
@@ -91,8 +124,7 @@ const portraits = (() => {
       referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(9000),
     });
-    if (!resp.ok || Number(resp.headers.get('content-length')) > 3145728) return '';
-    const blob = await resp.blob();
+    const blob = await boundedBlob(resp, 3145728);
     if (blob.size > 3145728 || !/^image\/(?:png|jpeg|gif|avif|webp)$/.test(blob.type)) return '';
     const data = await asData(blob);
     await decode(data);
@@ -110,24 +142,11 @@ const portraits = (() => {
     // WebView2 can reach the CDN when WinHTTP cannot. Only call it if the native path
     // has failed or stalled. Never place a cross-origin image directly on the canvas.
     if (!cdnPath.test(url)) return native;
-    let wake;
-    const later = new Promise((resolve) => {
-      wake = setTimeout(resolve, 2400);
-    });
-    const secondary = Promise.race([
-      later,
-      native.then(
-        () => false,
-        () => true,
-      ),
-    ]).then(async (failed) => {
-      clearTimeout(wake);
-      if (failed === false) return native;
+    return withFallback(native, async () => {
       const data = await browserPhoto(url);
       if (!data) throw Error('Портрет недоступен');
       return data;
-    });
-    return Promise.any([native, secondary]);
+    }, 1700);
   }
   function get(url, refresh = false) {
     if (!url) return Promise.resolve('');
@@ -137,7 +156,14 @@ const portraits = (() => {
       .catch(() => '')
       .then((value) => {
         // An error is never a successful cache entry.
-        if (!value && cache.get(url) === promise) cache.delete(url);
+        if (cache.get(url) === promise) {
+          if (value) failedUrls.delete(url);
+          else {
+            cache.delete(url);
+            if (failedUrls.size >= 300) failedUrls.delete(failedUrls.values().next().value);
+            failedUrls.add(url);
+          }
+        }
         return value;
       });
     cache.set(url, promise);
@@ -205,7 +231,7 @@ const portraits = (() => {
 
   // Only update photo fields on roles already in the project. Season cast must never
   // be merged into the episode as a side effect of resolving a portrait.
-  function fill(p, rows, overwrite = false) {
+  function fill(p, rows, overwrite = false, repairDead = false) {
     const byId = new Map(),
       byName = new Map();
     for (const r of rows) {
@@ -220,7 +246,8 @@ const portraits = (() => {
     let changed = false;
     for (const list of [p.pool || [], ...Object.values(p.episodes).map((rec) => rec.roles)]) {
       for (const r of list) {
-        if (r.customPhoto || (!overwrite && (canonical(r.photo) || localPaths.has(source(r))))) continue;
+        if (r.customPhoto || localPaths.has(source(r))) continue;
+        if (!overwrite && canonical(r.photo) && !(repairDead && failedUrls.has(source(r)))) continue;
         const value = r.id ? byId.get(String(r.id)) : byName.get(norm(r.orig || r.name));
         if (value && r.photo !== value) {
           r.photo = value;
@@ -236,27 +263,39 @@ const portraits = (() => {
       for (const r of rec.roles) if (r.photo && r.id) rows.push(r);
     return fill(p, rows);
   }
+  function parseArchive(xml, aid) {
+    if (!xml || typeof xml !== 'string' || /<!DOCTYPE/i.test(xml)) throw Error('Нет XML');
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const root = doc.documentElement;
+    if (root.nodeName !== 'anime' || +root.getAttribute('id') !== aid || doc.querySelector('parsererror'))
+      throw Error('Не тот сезон');
+    const rows = Array.from(doc.querySelectorAll('characters > character'))
+      .map((node) => ({
+        id: +node.getAttribute('id'),
+        name: node.querySelector('name')?.textContent?.trim(),
+        photo: canonical(node.querySelector('picture')?.textContent),
+        ...aniCueTraits.xmlTraits(node),
+      }))
+      .filter((e) => Number.isSafeInteger(e.id) && e.id > 0);
+    if (!rows.length) throw Error('Нет персонажей');
+    return rows;
+  }
+  async function browserArchive(aid) {
+    const response = await fetch('https://animap.id/api/anidb/' + aid + '/raw/xml', {
+      credentials: 'omit', mode: 'cors', redirect: 'error', referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(10000),
+    });
+    const blob = await boundedBlob(response, 4 * 1024 * 1024);
+    return parseArchive(await blob.text(), aid);
+  }
   async function archive(aid, force = false) {
+    if (!Number.isSafeInteger(aid) || aid < 1 || aid > 9999999) return [];
     if (archives.has(aid)) return archives.get(aid);
     if (!force && resolved.has(aid)) return resolved.get(aid);
     if (!force && Date.now() - (checked.get(aid) || 0) < 90000) return [];
     checked.set(aid, Date.now());
-    const task = (async () => {
-      const xml = await ask('archive', { aid });
-      if (!xml || typeof xml !== 'string' || xml.includes('<!DOCTYPE')) return [];
-      const doc = new DOMParser().parseFromString(xml, 'application/xml');
-      const root = doc.documentElement;
-      if (root.nodeName !== 'anime' || +root.getAttribute('id') !== aid || doc.querySelector('parsererror'))
-        return [];
-      return Array.from(doc.querySelectorAll('characters > character'))
-        .map((node) => ({
-          id: +node.getAttribute('id'),
-          name: node.querySelector('name')?.textContent?.trim(),
-          photo: canonical(node.querySelector('picture')?.textContent),
-          ...aniCueTraits.xmlTraits(node),
-        }))
-        .filter((e) => Number.isSafeInteger(e.id) && e.id > 0);
-    })().catch(() => []);
+    const native = ask('archive', { aid }, 16000).then(xml => parseArchive(xml, aid));
+    const task = withFallback(native, () => browserArchive(aid), 1800).catch(() => []);
     archives.set(aid, task);
     const rows = await task;
     archives.delete(aid);
@@ -267,19 +306,33 @@ const portraits = (() => {
     return rows;
   }
   async function recoverFailed(p, rec, role, failed) {
-    const aid = Number(p.show.aid);
-    if (!aid) return;
-    const rows = await archive(aid);
-    const fresh = rows.find(row => row.id === +role.id)?.photo ||
-      (Object.hasOwn(portraitHints, role.id) && CDN + portraitHints[role.id]);
+    const aid = Number(p.show.aid) || 0;
+    const alternative = url => url && url !== failed && !failedUrls.has(url) ? url : '';
+    const fromPage = () => alternative(pageLinks.get(p)?.get(+role.id));
+    const hint = Object.hasOwn(portraitHints, role.id) && CDN + portraitHints[role.id];
+    let fresh = fromPage() || alternative(hint);
+    if (!fresh && aid) {
+      const rows = await archive(aid);
+      fresh = fromPage() || alternative(rows.find(row => row.id === +role.id)?.photo);
+    }
     if (!fresh || fresh === failed || p !== project || rec !== record ||
-        +p.show.aid !== aid || !rec.roles.includes(role) || role.customPhoto || source(role) !== failed) return;
+        (Number(p.show.aid) || 0) !== aid || !rec.roles.includes(role) || role.customPhoto || source(role) !== failed) return;
     role.photo = fresh;
     save();
     repaint(rec);
   }
   function pagePhotos(rows) {
-    if (fill(project, rows.filter(r => r.id && r.photo).map(({id,photo}) => ({id,photo})))) {
+    // Only use an exact ID from a matching page. A late page may repair a dead
+    // link, but must never override a custom photo or a working cached one.
+    if (!pageLinks.has(project)) pageLinks.set(project, new Map());
+    const links = pageLinks.get(project);
+    const photos = [];
+    for (const {id, photo} of rows) {
+      if (!id || !cdnPath.test(photo)) continue;
+      links.set(+id, photo);
+      photos.push({id, photo});
+    }
+    if (photos.length && fill(project, photos, false, true)) {
       save();
       repaint(record);
     }
@@ -331,12 +384,12 @@ const portraits = (() => {
       const loaded = await Promise.all(rec.roles.map(r => get(source(r))));
       if (project !== p || record !== rec) return;
       const available = loaded.filter(Boolean).length;
-      say(
-        available
-          ? 'Портреты загружены · ' + available + ' из ' + rec.roles.length
-          : 'Свяжи проект с AniDB или выбери файл, нажав на имя персонажа.',
-        !available,
-      );
+      const missing = rec.roles.filter(r => !source(r)).length;
+      const failed = Math.max(0, rec.roles.length - available - missing);
+      const info = ['Портреты · ' + available + ' из ' + rec.roles.length];
+      if (missing) info.push('нет ссылки · ' + missing);
+      if (failed) info.push('не удалось загрузить · ' + failed);
+      say(info.join('  /  '), !available);
     }
   }
   async function prepareUserFile(file) {
