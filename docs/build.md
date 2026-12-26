@@ -54,7 +54,7 @@ Start-Process -FilePath .\target\x86_64-pc-windows-gnu\release\anicue.exe -Envir
 
 Интерфейс встраивается в EXE. После правок в `web` собери приложение заново. Исходники расширения и таблицы включены в репозиторий. Условия их распространения перечислены в [THIRD_PARTY.md](../THIRD_PARTY.md).
 
-В релизы 2.1.4 и 2.1.5 входит дополнительный кеш из 12 портретов. В чистой сборке те же персонажи получают изображения через CDN и локальный кеш при первом обращении. Для автономной сборки с уже имеющимся полным набором помести файлы из [списка](../PORTRAITS.txt) в `web/portraits` перед сборкой. Эта папка исключена из Git. В тестах вместо рисунков используются сгенерированные цветовые образцы.
+В релизы 2.1.4–2.1.6 входит дополнительный кеш из 12 портретов. В чистой сборке те же персонажи получают изображения через CDN и локальный кеш при первом обращении. Для автономной сборки с уже имеющимся полным набором помести файлы из [списка](../PORTRAITS.txt) в `web/portraits` перед сборкой. Эта папка исключена из Git. В тестах вместо рисунков используются сгенерированные цветовые образцы.
 
 ## Проверки
 
@@ -70,7 +70,7 @@ python -m venv .venv
 $python = '.\.venv\Scripts\python.exe'
 & $python -m pip install -r tests/requirements.txt
 & $python -m playwright install chromium
-foreach ($test in 'features','layout','updates','ui','portraits','ghoul','shield','seasons') {
+foreach ($test in 'features','layout','updates','share_audio','ui','portraits','ghoul','shield','seasons') {
     & $python -B ".\tests\$test.py"
     if ($LASTEXITCODE) { throw "Test failed: $test" }
 }
@@ -87,8 +87,22 @@ foreach ($test in 'features','layout','updates','ui','portraits','ghoul','shield
 ```powershell
 & $python -B .\tests\vanitas.py
 & $python -B .\tests\ghoul_live.py
-cargo test --locked --target x86_64-pc-windows-gnu -- --ignored --nocapture
+cargo test --locked --target x86_64-pc-windows-gnu -- --ignored --skip webview_window_audio --nocapture
 ```
+
+## Звук окна
+
+При старте AniCue проверяет наличие файла `%LOCALAPPDATA%\AniCue2\share-audio.enabled`. Когда режим включён, для своего окружения WebView2 приложение задаёт `--disable-features=AudioServiceOutOfProcess`. Это экспериментальная настройка. [Microsoft не гарантирует поддержку флагов](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/webview-features-flags) и не рекомендует полагаться на них в релизах. По умолчанию флаг отсутствует. Изоляция [аудиослужбы Chromium](https://chromium.googlesource.com/chromium/src/+/HEAD/services/audio/SECURITY.md) при включении режима меняется.
+
+Проверка использует [WASAPI Application Loopback](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/) для текущего процесса и его дочерних процессов. Тест запускает отдельный WebView2, воспроизводит тихий сигнал две секунды и проверяет число кадров со звуком. Нужны собранное приложение, Windows с поддержкой этого API и устройство вывода. Запускай в отдельном терминале PowerShell.
+
+```powershell
+$env:PATH = "$PWD\target\x86_64-pc-windows-gnu\release;$env:PATH"
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--autoplay-policy=no-user-gesture-required'
+cargo test --locked --target x86_64-pc-windows-gnu webview_window_audio -- --ignored --nocapture
+```
+
+Переменная `ANICUE_AUDIO_BASELINE=1` выбирает обычный режим для сравнения. С `ANICUE_AUDIO_LATE=1` проверка начинается после старта воспроизведения. После проверки закрой тестовый терминал.
 
 ## Собственная сборка и обновления
 

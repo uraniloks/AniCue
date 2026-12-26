@@ -1,7 +1,7 @@
 [Setup]
 AppId=AniCue2.Desktop
 AppName=AniCue
-AppVersion=2.1.5
+AppVersion=2.1.6
 DefaultDirName={autopf}\AniCue
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog commandline

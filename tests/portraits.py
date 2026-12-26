@@ -67,7 +67,7 @@ def test(ctx):
     assert e("jobs.filter(v=>v.cmd==='photo'||v.cmd==='archive').length") == 0
     assert not attempts
     click("#copy")
-    page.wait_for_timeout(380)
+    page.locator("#toast").filter(has_text="Каст в буфере обмена").wait_for()
     raw = e("""async()=>{
       const [item] = await navigator.clipboard.read();
       const blob = await item.getType('image/png');

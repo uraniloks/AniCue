@@ -966,6 +966,19 @@ nav button {
   background: var(--accent);
   box-shadow: 0 0 0 2px #17171b;
 }
+#soundSharing {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 18px;
+}
+#shareAudioStatus {
+  padding: 6px 0 0 26px;
+  line-height: 1.45;
+}
+#shareAudioStatus[data-state="on"] { color: #80d8b7; }
+#shareAudioStatus[data-state="pending"] { color: #ff9276; }
+#soundSharing .note + .note { padding: 6px 0 10px 26px; }
+#audioResult:empty { display: none; }
 #updates {
   border-top: 1px solid var(--line);
   margin-top: 18px;

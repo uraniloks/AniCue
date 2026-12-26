@@ -348,11 +348,20 @@ unsafe fn frame() -> R<(HWND, HWND)> {
     )?;
     Ok((h, child))
 }
-unsafe fn environment(dir: &Path, extensions: bool) -> R<ICoreWebView2Environment> {
+unsafe fn environment(
+    dir: &Path,
+    extensions: bool,
+    share_audio: bool,
+) -> R<ICoreWebView2Environment> {
     let (tx, rx) = mpsc::channel();
     let folder = HSTRING::from(dir);
     let opts = CoreWebView2EnvironmentOptions::default();
     opts.set_are_browser_extensions_enabled(extensions);
+    if share_audio {
+        // Opt-in per environment. Keep playback within the browser process,
+        // one child of the shared window owner. No change to system settings.
+        opts.set_additional_browser_arguments("--disable-features=AudioServiceOutOfProcess".into());
+    }
     let opts: ICoreWebView2EnvironmentOptions = opts.into();
     CreateCoreWebView2EnvironmentCompletedHandler::wait_for_async_operation(
         Box::new(move |cb| {
@@ -746,6 +755,8 @@ struct App {
     dir: PathBuf,
     worker: Workers,
     updater: crate::updates::Updater,
+    share_audio: bool,
+    audio_check: Option<thread::JoinHandle<()>>,
     closing: bool,
     shield: Shield,
 }
@@ -883,7 +894,9 @@ impl App {
                     "state":saved.or(backup),"legacy":legacy,"recovered":recovered,"broken":broken,
                     "shield":self.shield.status(),"drag":shell.drag,"maximized":IsZoomed(self.hwnd).as_bool(),
                     "version":env!("CARGO_PKG_VERSION"),"updateResult":self.updater.previous_result(),
-                    "bundledPortraits":cfg!(bundled_portraits)
+                    "bundledPortraits":cfg!(bundled_portraits),
+                    "shareAudio":self.share_audio,
+                    "shareAudioRequested":self.dir.join("share-audio.enabled").is_file()
                 }}))
             }
             "checkUpdate" | "downloadUpdate" if tab == 0 => {
@@ -941,6 +954,34 @@ impl App {
             "alternative" if tab == 0 => self.worker.alternatives.send(v)?,
             "photo" | "storePortrait" => self.worker.images.send(v)?,
             "lookup" | "archive" => self.worker.names.send(v)?,
+            "shareAudio" if tab == 0 => {
+                let file = self.dir.join("share-audio.enabled");
+                let ok = match v["enabled"].as_bool() {
+                    Some(true) => data::write(&file, b"1").is_ok(),
+                    Some(false) => match fs::remove_file(file) {
+                        Ok(()) => true,
+                        Err(e) => e.kind() == std::io::ErrorKind::NotFound,
+                    },
+                    None => false,
+                };
+                self.ui.reply(&v["id"], json!(ok));
+            }
+            "checkAudio" if tab == 0 => {
+                if self
+                    .audio_check
+                    .as_ref()
+                    .is_some_and(|job| !job.is_finished())
+                {
+                    self.ui.reply(&v["id"], Value::Null);
+                } else {
+                    let bus = self.ui.clone();
+                    let id = v["id"].clone();
+                    self.audio_check = Some(thread::spawn(move || {
+                        let frames = crate::share_audio::measure().ok();
+                        bus.reply(&id, json!(frames));
+                    }));
+                }
+            }
             "mute" => {
                 if let Some(player) = &self.browsers[0] {
                     if let Ok(ctrl) = player.view.cast::<ICoreWebView2_8>() {
@@ -1122,7 +1163,17 @@ unsafe fn session() -> R<()> {
     let home = dir.join("ui");
     install(&home)?;
     let profile = dir.join("Browser");
-    let env = environment(&profile, true).or_else(|_| environment(&profile, false))?;
+    let mut share_audio = dir.join("share-audio.enabled").is_file();
+    let open =
+        |mode| environment(&profile, true, mode).or_else(|_| environment(&profile, false, mode));
+    let env = match open(share_audio) {
+        Ok(env) => env,
+        Err(_) if share_audio => {
+            share_audio = false;
+            open(false)?
+        }
+        Err(error) => return Err(error),
+    };
     let shield = Shield::new(&dir);
     let (hwnd, child) = frame()?;
     let (tx, rx) = mpsc::channel();
@@ -1147,6 +1198,8 @@ unsafe fn session() -> R<()> {
         dir,
         worker,
         updater,
+        share_audio,
+        audio_check: None,
         closing: false,
         shield,
     };
@@ -1168,5 +1221,79 @@ pub fn run() {
             let _=MessageBoxW(None,&HSTRING::from(format!("Не удалось запустить AniCue.\nПроверь, что установлен Microsoft Edge WebView2 Runtime и доступна папка %LOCALAPPDATA%.\n\n{e}")),w!("AniCue"),MB_ICONERROR);
         }
         CoUninitialize()
+    }
+}
+
+#[test]
+#[ignore = "Windows audio endpoint and WebView2, short low-level test signal"]
+fn webview_window_audio() -> R<()> {
+    use std::time::{Duration, Instant};
+    unsafe {
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+        let root = std::env::current_dir()?.join("target").join(format!(
+            "anicue-sound-{}-{}",
+            std::process::id(),
+            CoCreateGuid()?.data1
+        ));
+        let dir = root.join("ui");
+        fs::create_dir_all(&dir)?;
+        // No network access, microphone or user profile.
+        fs::write(
+            dir.join("index.html"),
+            r#"<!doctype html><title>PCM test</title>
+        <script>
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        gain.gain.value = 0.003;
+        osc.frequency.value = 380;
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(ctx.currentTime + 0.4);
+        osc.stop(ctx.currentTime + 2.4);
+        ctx.resume();
+        </script>"#,
+        )?;
+        let compat = std::env::var_os("ANICUE_AUDIO_BASELINE").is_none();
+        let env = environment(&root.join("Browser"), true, compat)?;
+        let (hwnd, _) = frame()?;
+        let (tx, _rx) = mpsc::channel();
+        let ui = Ui {
+            hwnd: hwnd.0 as usize,
+            tx,
+        };
+        let shell = Tab::create(env, hwnd, 0, &ui, &dir)?;
+        let mut pid = 0;
+        shell.view.BrowserProcessId(&mut pid)?;
+        assert_ne!(pid, std::process::id());
+        // Also cover starting a stream once the web player is already playing.
+        let late = std::env::var_os("ANICUE_AUDIO_LATE").is_some();
+        let measure = thread::spawn(move || {
+            if late {
+                thread::sleep(Duration::from_millis(1150));
+            }
+            crate::share_audio::measure()
+        });
+        shell.ctl.SetIsVisible(true)?;
+        shell.view.Navigate(&HSTRING::from(data::UI))?;
+        let deadline = Instant::now() + Duration::from_secs(12);
+        while !measure.is_finished() && Instant::now() < deadline {
+            let mut msg = MSG::default();
+            while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        shell.ctl.Close()?;
+        let _ = DestroyWindow(hwnd);
+        assert!(measure.is_finished());
+        let frames = measure.join().expect("Windows application audio probe")?;
+        println!(
+            "WebView2 {pid}, owner {}, compatibility {compat}: {frames} frames at 48 kHz",
+            std::process::id()
+        );
+        if compat {
+            assert!((if late { 25000..=108000 } else { 70000..=108000 }).contains(&frames));
+        }
+        Ok(())
     }
 }

@@ -1811,6 +1811,10 @@ click('options', () => {
 });
 // Ship the notes with the app so an offline or manual update also gets them.
 const releaseNotes = {
+  '2.1.6': [
+    ['screen', 'Звук для Discord', 'Если зрители видят видео, но не слышат его, включи «Звук для Discord» в настройках AniCue. Полностью закрой программу и открой снова.'],
+    ['check', 'Проверка сигнала', 'Запусти видео и нажми «Проверить звук окна» в настройках. Если Windows слышит видео, заново начни показ окна AniCue в Discord со звуком.'],
+  ],
   '2.1.5': [
     ['image', 'Портреты в старых кастах', 'Для «Токийского гуля» добавлены запасные ссылки. Открой сохранённую серию, чтобы загрузить пропущенные фото.'],
     ['users', 'Картинки из AniDB', 'Если ссылка устарела, AniCue может взять новую с открытой страницы. Ники и выбранные вручную фото сохранятся.'],
@@ -1985,6 +1989,48 @@ function connectUpdateAction() {
   });
   renderUpdate();
 }
+const audioMode = { active: false, requested: false, saving: false, checking: false, result: '' };
+function drawShareAudio() {
+  const box = el('shareAudio');
+  if (!box) return;
+  box.checked = audioMode.requested;
+  box.disabled = audioMode.saving || audioMode.checking;
+  const pending = audioMode.requested !== audioMode.active;
+  const hint = el('shareAudioStatus');
+  hint.textContent = pending
+    ? 'Настройка сохранена. Полностью закрой AniCue и открой снова. Затем заново начни показ окна в Discord.'
+    : audioMode.active
+      ? 'Режим включён. В Discord выбери окно AniCue и включи передачу звука.'
+      : 'Если зрители не слышат видео, включи режим и перезапусти AniCue.';
+  hint.dataset.state = pending ? 'pending' : audioMode.active ? 'on' : 'off';
+  el('checkAudio').disabled = audioMode.checking || audioMode.saving || pending;
+  el('audioResult').textContent = audioMode.checking
+    ? 'Проверяю звук окна… Не ставь видео на паузу.' : audioMode.result;
+}
+async function setShareAudio(enabled) {
+  audioMode.saving = true;
+  audioMode.result = '';
+  el('shareAudio').disabled = true;
+  el('checkAudio').disabled = true;
+  if (await ask('shareAudio', { enabled }, 5000).catch(() => false))
+    audioMode.requested = enabled;
+  else audioMode.result = 'Не удалось сохранить настройку. Попробуй ещё раз.';
+  audioMode.saving = false;
+  drawShareAudio();
+}
+async function checkWindowAudio() {
+  if (audioMode.checking) return;
+  audioMode.checking = true;
+  drawShareAudio();
+  const frames = await ask('checkAudio', {}, 12000).catch(() => null);
+  audioMode.result = !Number.isSafeInteger(frames)
+    ? 'Проверка недоступна на этом устройстве. Проверь вывод звука в Windows.'
+    : frames > 0
+      ? 'Windows слышит звук окна. Проверь у зрителя, слышно ли видео в Discord.'
+      : 'Windows не слышит окно. Включи видео со звуком и повтори проверку.';
+  audioMode.checking = false;
+  drawShareAudio();
+}
 function settings() {
   popup(
     'Настройки',
@@ -1994,6 +2040,14 @@ function settings() {
  <label class="row"><input type="checkbox" id="auto" ${state.auto ? 'checked' : ''}>Переносить ники из прошлых серий</label>
  <label class="row"><input type="checkbox" id="assigned" ${state.only ? 'checked' : ''}>Показывать на скрине только назначенные роли</label></div>
  <div class="actions">${btn('savePrefs', 'check', 'Сохранить', 'primary')}</div>
+ <section id="soundSharing">
+   <label class="row"><input type="checkbox" id="shareAudio" aria-describedby="shareAudioStatus">Звук для Discord</label>
+   <div id="shareAudioStatus" class="note" role="status"></div>
+   <div class="note">Экспериментальный режим запускает аудиослужбу внутри процесса WebView2 без отдельной изоляции. Включай только при проблемах со звуком.</div>
+   <div class="note">Запусти видео со звуком перед проверкой. Она займёт 4 секунды.</div>
+   ${btn('checkAudio', 'screen', 'Проверить звук окна', 'secondary small')}
+   <div id="audioResult" class="note" role="status"></div>
+ </section>
  <section id="updates">
    <h3>Обновления <span>AniCue ${esc(updater.current)}</span></h3>
    ${releaseNotes[updater.current] ? btn('whatsNew', 'spark', 'Что нового в этой версии', 'flat small') : ''}
@@ -2010,6 +2064,9 @@ function settings() {
  <p class="note">При поиске на AnimeJoy название также отправляется на yummyanime.tv. Если AnimeJoy недоступен, откроется YummyAnime.</p>
  <p class="note">Windows x64 · Rust + WebView2</p>`,
   );
+  drawShareAudio();
+  el('shareAudio').onchange = e => setShareAudio(e.target.checked);
+  click('checkAudio', checkWindowAudio);
   setupUpdateControls();
   click('whatsNew', () => {
     // Keep unsaved settings intact while reading the notes.
@@ -2251,6 +2308,10 @@ async function start() {
     el('websiteInfo').textContent = 'Проверь файлы проекта в %LOCALAPPDATA%\\AniCue2';
     return;
   }
+  audioMode.active = !!boot.shareAudio;
+  audioMode.requested = !!boot.shareAudioRequested;
+  if (audioMode.requested && !audioMode.active)
+    audioMode.result = 'WebView2 не запустился в режиме Discord. Доступен обычный звук.';
   const demo = newProject({ ...sample.show });
   demo.episodes[1] = sample.first;
   demo.map = { 1: sample.ep.id };

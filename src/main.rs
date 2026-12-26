@@ -7,6 +7,8 @@ mod desktop;
 #[cfg(windows)]
 mod net;
 #[cfg(windows)]
+mod share_audio;
+#[cfg(windows)]
 mod shield;
 #[cfg(windows)]
 mod updates;

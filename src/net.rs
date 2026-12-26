@@ -32,7 +32,7 @@ impl Drop for Handle {
 fn get(host: &str, path: &str, max: usize) -> Option<Vec<u8>> {
     unsafe {
         let s = Handle::new(WinHttpOpen(
-            w!("AniCue/2.1.5 (Windows desktop)"),
+            w!("AniCue/2.1.6 (Windows desktop)"),
             WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             PCWSTR::null(),
             PCWSTR::null(),
